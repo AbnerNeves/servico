@@ -1,0 +1,65 @@
+# Ambiente local de desenvolvimento/homologação sem Traefik (HTTP localhost)
+# Uso: docker compose -f docker-compose.dev.yml up --build
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-passagem_servico}
+      POSTGRES_USER: ${POSTGRES_USER:-passagem_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-passagem_dev_123}
+      TZ: UTC
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-passagem_user} -d ${POSTGRES_DB:-passagem_servico}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8000:8000"
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-passagem_user}:${POSTGRES_PASSWORD:-passagem_dev_123}@db:5432/${POSTGRES_DB:-passagem_servico}
+      JWT_SECRET: ${JWT_SECRET:-dev-local-jwt-secret-nao-usar-em-producao-1234567890}
+      ACCESS_TOKEN_MINUTES: 15
+      REFRESH_TOKEN_DAYS: 7
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: "http://localhost:3000"
+      TZ_EXIBICAO: ${TZ_EXIBICAO:-America/Manaus}
+      SEED_SUPERVISOR_LOGIN: ${SEED_SUPERVISOR_LOGIN:-supervisor}
+      SEED_SUPERVISOR_NOME: ${SEED_SUPERVISOR_NOME:-Supervisor Inicial}
+      SEED_SUPERVISOR_SENHA: ${SEED_SUPERVISOR_SENHA:-Admin1234}
+      SEED_POSTO_NOME: ${SEED_POSTO_NOME:-Automação - Geral}
+      ENABLE_DOCS: "true"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: /api
+        NEXT_PUBLIC_TZ_EXIBICAO: ${TZ_EXIBICAO:-America/Manaus}
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - "3000:3000"
+    environment:
+      INTERNAL_API_URL: http://api:8000
+      NEXT_PUBLIC_API_BASE: /api
+      NEXT_PUBLIC_TZ_EXIBICAO: ${TZ_EXIBICAO:-America/Manaus}
+
+volumes:
+  pgdata_dev:

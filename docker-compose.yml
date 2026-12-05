@@ -1,0 +1,127 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: UTC
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - internal
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      JWT_SECRET: ${JWT_SECRET}
+      ACCESS_TOKEN_MINUTES: ${ACCESS_TOKEN_MINUTES:-15}
+      REFRESH_TOKEN_DAYS: ${REFRESH_TOKEN_DAYS:-7}
+      COOKIE_SECURE: ${COOKIE_SECURE:-true}
+      CORS_ORIGINS: ${CORS_ORIGINS:-https://${APP_DOMAIN}}
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-*}
+      TZ_EXIBICAO: ${TZ_EXIBICAO:-America/Manaus}
+      SEED_SUPERVISOR_LOGIN: ${SEED_SUPERVISOR_LOGIN}
+      SEED_SUPERVISOR_NOME: ${SEED_SUPERVISOR_NOME:-Supervisor Inicial}
+      SEED_SUPERVISOR_SENHA: ${SEED_SUPERVISOR_SENHA}
+      SEED_POSTO_NOME: ${SEED_POSTO_NOME:-Automação - Geral}
+      ENABLE_DOCS: ${ENABLE_DOCS:-false}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks:
+      - internal
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${PROXY_NETWORK:-proxy}"
+      # HTTP -> HTTPS redirect
+      - "traefik.http.middlewares.passagem-https-redirect.redirectscheme.scheme=https"
+      - "traefik.http.middlewares.passagem-https-redirect.redirectscheme.permanent=true"
+      - "traefik.http.routers.passagem-api-http.rule=Host(`${APP_DOMAIN}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.passagem-api-http.entrypoints=${TRAEFIK_ENTRYPOINT_HTTP:-web}"
+      - "traefik.http.routers.passagem-api-http.priority=100"
+      - "traefik.http.routers.passagem-api-http.middlewares=passagem-https-redirect"
+      # HTTPS router (prioridade maior que web)
+      - "traefik.http.routers.passagem-api.rule=Host(`${APP_DOMAIN}`) && PathPrefix(`/api`)"
+      - "traefik.http.routers.passagem-api.entrypoints=${TRAEFIK_ENTRYPOINT_HTTPS:-websecure}"
+      - "traefik.http.routers.passagem-api.priority=100"
+      - "traefik.http.routers.passagem-api.tls=true"
+      - "traefik.http.routers.passagem-api.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.services.passagem-api.loadbalancer.server.port=8000"
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-/api}
+        NEXT_PUBLIC_TZ_EXIBICAO: ${NEXT_PUBLIC_TZ_EXIBICAO:-America/Manaus}
+    restart: unless-stopped
+    logging: *default-logging
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-/api}
+      NEXT_PUBLIC_TZ_EXIBICAO: ${NEXT_PUBLIC_TZ_EXIBICAO:-America/Manaus}
+    networks:
+      - internal
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=${PROXY_NETWORK:-proxy}"
+      # HTTP -> HTTPS redirect
+      - "traefik.http.routers.passagem-web-http.rule=Host(`${APP_DOMAIN}`)"
+      - "traefik.http.routers.passagem-web-http.entrypoints=${TRAEFIK_ENTRYPOINT_HTTP:-web}"
+      - "traefik.http.routers.passagem-web-http.priority=10"
+      - "traefik.http.routers.passagem-web-http.middlewares=passagem-https-redirect"
+      # HTTPS router
+      - "traefik.http.routers.passagem-web.rule=Host(`${APP_DOMAIN}`)"
+      - "traefik.http.routers.passagem-web.entrypoints=${TRAEFIK_ENTRYPOINT_HTTPS:-websecure}"
+      - "traefik.http.routers.passagem-web.priority=10"
+      - "traefik.http.routers.passagem-web.tls=true"
+      - "traefik.http.routers.passagem-web.tls.certresolver=${TRAEFIK_CERTRESOLVER:-letsencrypt}"
+      - "traefik.http.services.passagem-web.loadbalancer.server.port=3000"
+
+volumes:
+  pgdata:
+    name: passagem_servico_pgdata
+
+networks:
+  internal:
+    driver: bridge
+  proxy:
+    external: true
+    name: ${PROXY_NETWORK:-proxy}
