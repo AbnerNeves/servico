@@ -135,16 +135,19 @@ def upgrade() -> None:
         sa.Column("concluido_em", sa.DateTime(timezone=True), nullable=True),
         sa.Column("concluido_por", sa.Uuid(as_uuid=True), nullable=True),
         sa.Column("concluido_caderno_id", sa.Uuid(as_uuid=True), nullable=True),
+        sa.Column("origem_apontamento_id", sa.Uuid(as_uuid=True), nullable=True),
         sa.Column("criado_em", sa.DateTime(timezone=True), nullable=False),
         sa.Column("atualizado_em", sa.DateTime(timezone=True), nullable=False),
         sa.ForeignKeyConstraint(["posto_id"], ["postos.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["criado_por"], ["usuarios.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["concluido_por"], ["usuarios.id"], ondelete="RESTRICT"),
         sa.ForeignKeyConstraint(["concluido_caderno_id"], ["cadernos.id"], ondelete="RESTRICT"),
+        sa.ForeignKeyConstraint(["origem_apontamento_id"], ["apontamentos.id"], ondelete="RESTRICT"),
     )
     op.create_index("ix_pendencias_posto_id", "pendencias", ["posto_id"])
     op.create_index("ix_pendencias_status", "pendencias", ["status"])
     op.create_index("ix_pendencias_posto_status", "pendencias", ["posto_id", "status"])
+    op.create_index("ix_pendencias_origem_apontamento_id", "pendencias", ["origem_apontamento_id"])
 
     op.create_table(
         "pendencia_eventos",

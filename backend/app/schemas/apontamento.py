@@ -3,7 +3,7 @@ import uuid
 
 from pydantic import BaseModel, Field
 
-from app.models.enums import CategoriaApontamento, StatusApontamento
+from app.models.enums import CategoriaApontamento, PrioridadePendencia, StatusApontamento
 from app.schemas.common import ORMBase, UsuarioResumo
 
 
@@ -23,6 +23,13 @@ class ApontamentoUpdate(BaseModel):
 
 class ApontamentoCancelarRequest(BaseModel):
     motivo: str | None = Field(default=None, max_length=1000)
+
+
+class ApontamentoParaPendenciaRequest(BaseModel):
+    titulo: str = Field(min_length=2, max_length=200)
+    descricao: str | None = Field(default=None, min_length=1, max_length=5000)
+    prioridade: PrioridadePendencia = PrioridadePendencia.MEDIA
+    prazo: datetime | None = None
 
 
 class ApontamentoOut(ORMBase):

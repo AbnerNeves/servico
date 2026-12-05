@@ -109,3 +109,75 @@ def test_rn03_rn04_pendencias_inheritance_ordering_and_snapshot(client_factory, 
     # Novo caderno aberto por emp2 herda apenas as 2 pendências ainda abertas
     cad2 = emp2.post("/api/cadernos").json()
     assert len(cad2["pendencias_atuais"]) == 2
+
+
+def test_transformar_apontamento_em_pendencia_e_edicao_autor_caderno_aberto(
+    client_factory, seed_data
+):
+    emp1 = client_factory("emp_clp_1", "Senha1234")
+    emp2 = client_factory("emp_clp_2", "Senha1234")
+    emp_other = client_factory("emp_sup_1", "Senha1234")
+
+    cad = emp1.post("/api/cadernos").json()
+    cid = cad["id"]
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    ap = emp1.post(
+        f"/api/cadernos/{cid}/apontamentos",
+        json={
+            "categoria": "OCORRENCIA",
+            "descricao": "Oscilação no transmissor PT-204",
+            "ocorrido_em": now_iso,
+        },
+    ).json()
+    ap_id = ap["id"]
+
+    # Autor pode corrigir seu próprio apontamento enquanto o caderno está aberto
+    r_edit_ok = emp1.patch(
+        f"/api/apontamentos/{ap_id}",
+        json={"descricao": "Oscilação no transmissor PT-204 — investigar borne"},
+    )
+    assert r_edit_ok.status_code == 200
+    assert "investigar borne" in r_edit_ok.json()["descricao"]
+
+    # Outro empregado não pode editar nem transformar apontamento de caderno aberto de terceiro
+    assert emp2.patch(f"/api/apontamentos/{ap_id}", json={"descricao": "X"}).status_code == 403
+    assert (
+        emp2.post(
+            f"/api/apontamentos/{ap_id}/transformar-em-pendencia",
+            json={"titulo": "Inspecionar PT-204", "prioridade": "ALTA"},
+        ).status_code
+        == 403
+    )
+    assert (
+        emp_other.post(
+            f"/api/apontamentos/{ap_id}/transformar-em-pendencia",
+            json={"titulo": "Inspecionar PT-204", "prioridade": "ALTA"},
+        ).status_code
+        == 403
+    )
+
+    # Autor transforma o apontamento em pendência crítica do posto
+    r_prom = emp1.post(
+        f"/api/apontamentos/{ap_id}/transformar-em-pendencia",
+        json={"titulo": "Inspecionar transmissor PT-204", "prioridade": "CRITICA"},
+    )
+    assert r_prom.status_code == 201
+    pend = r_prom.json()
+    assert pend["origem_apontamento_id"] == ap_id
+    assert pend["descricao"] == "Oscilação no transmissor PT-204 — investigar borne"
+    assert pend["posto_id"] == str(seed_data["posto_clp"].id)
+
+    # A pendência já aparece herdada no caderno aberto e gerou notificação crítica para colega do posto
+    cad_atualizado = emp1.get(f"/api/cadernos/{cid}").json()
+    assert any(p["id"] == pend["id"] for p in cad_atualizado["pendencias_atuais"])
+    assert emp2.get("/api/notificacoes").json()["nao_lidas_count"] == 1
+
+    # Apontamento cancelado não pode ser transformado em pendência
+    assert emp1.post(f"/api/apontamentos/{ap_id}/cancelar").status_code == 200
+    r_prom_canc = emp1.post(
+        f"/api/apontamentos/{ap_id}/transformar-em-pendencia",
+        json={"titulo": "Tentativa após cancelamento", "prioridade": "MEDIA"},
+    )
+    assert r_prom_canc.status_code == 409
+    assert r_prom_canc.json()["codigo"] == "APONTAMENTO_JA_CANCELADO"

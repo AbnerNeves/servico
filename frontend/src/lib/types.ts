@@ -92,6 +92,7 @@ export interface PendenciaOut {
   concluido_por: string | null;
   concluidor: UsuarioResumo | null;
   concluido_caderno_id: string | null;
+  origem_apontamento_id?: string | null;
   criado_em: string;
   atualizado_em: string;
 }

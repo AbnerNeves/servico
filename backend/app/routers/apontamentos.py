@@ -10,8 +10,10 @@ from app.schemas.apontamento import (
     ApontamentoCancelarRequest,
     ApontamentoCreate,
     ApontamentoOut,
+    ApontamentoParaPendenciaRequest,
     ApontamentoUpdate,
 )
+from app.schemas.pendencia import PendenciaOut
 from app.services.apontamento_service import ApontamentoService
 
 router = APIRouter(tags=["Apontamentos"])
@@ -59,3 +61,22 @@ def cancelar_apontamento(
     motivo = payload.motivo if payload else None
     apontamento = ApontamentoService(db).cancelar(apontamento_id, motivo, usuario)
     return ApontamentoOut.model_validate(apontamento)
+
+
+@router.post(
+    "/apontamentos/{apontamento_id}/transformar-em-pendencia",
+    response_model=PendenciaOut,
+    status_code=201,
+)
+def transformar_apontamento_em_pendencia(
+    apontamento_id: uuid.UUID,
+    payload: ApontamentoParaPendenciaRequest,
+    usuario: Usuario = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> PendenciaOut:
+    pendencia = ApontamentoService(db).transformar_em_pendencia(
+        apontamento_id,
+        payload,
+        usuario,
+    )
+    return PendenciaOut.model_validate(pendencia)

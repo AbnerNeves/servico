@@ -8,7 +8,7 @@ import { ArrowLeft, Lock } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/lib/auth-context";
 import { getFriendlyErrorMessage } from "@/lib/errors";
-import { CadernoDetailOut, CategoriaApontamento, PostoOut } from "@/lib/types";
+import { CadernoDetailOut, CategoriaApontamento, PostoOut, PrioridadePendencia } from "@/lib/types";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, CardBody, CardHeader } from "@/components/ui/Card";
@@ -121,6 +121,23 @@ function CadernoDetalheContent() {
       method: "POST",
       body: JSON.stringify({ motivo: motivo ?? null }),
     });
+    invalidateCaderno();
+  };
+
+  const handlePromoteApontamento = async (
+    apId: string,
+    payload: {
+      titulo: string;
+      descricao: string;
+      prioridade: PrioridadePendencia;
+      prazo: string | null;
+    }
+  ) => {
+    await apiFetch(`/apontamentos/${apId}/transformar-em-pendencia`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    });
+    setFeedback("Apontamento transformado em pendência do posto com sucesso.");
     invalidateCaderno();
   };
 
@@ -237,9 +254,17 @@ function CadernoDetalheContent() {
               <ApontamentoList
                 apontamentos={caderno.apontamentos}
                 canEdit={caderno.pode_editar}
+                currentUserId={user?.id}
+                isSupervisor={isSupervisor}
                 isSupervisorCorrection={isSupervisorClosedMode}
+                canPromoteToPendencia={
+                  caderno.posto.ativo &&
+                  (isSupervisor ||
+                    (isOpen ? caderno.pode_editar : user?.posto_id === caderno.posto_id))
+                }
                 onEdit={handleEditApontamento}
                 onCancel={handleCancelApontamento}
+                onPromoteToPendencia={handlePromoteApontamento}
               />
             </CardBody>
           </Card>

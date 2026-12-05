@@ -51,6 +51,12 @@ class Pendencia(TimestampMixin, Base):
         ForeignKey("cadernos.id", ondelete="RESTRICT"),
         nullable=True,
     )
+    origem_apontamento_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid(as_uuid=True),
+        ForeignKey("apontamentos.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
 
     posto = relationship("Posto", foreign_keys=[posto_id], lazy="joined")
     criador = relationship("Usuario", foreign_keys=[criado_por], lazy="joined")

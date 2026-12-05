@@ -51,6 +51,7 @@ class PendenciaOut(ORMBase):
     concluido_por: uuid.UUID | None
     concluidor: UsuarioResumo | None
     concluido_caderno_id: uuid.UUID | None
+    origem_apontamento_id: uuid.UUID | None = None
     criado_em: datetime
     atualizado_em: datetime
 
