@@ -1,17 +1,23 @@
+from app.core.security import verify_password
 from app.seed import run_seed
 
 
 def test_seed_is_idempotent(db):
-    run_seed(db)
-    run_seed(db)
+    generated = run_seed(db)
+    second = run_seed(db)
     from sqlalchemy import func, select
     from app.models import Posto, Usuario
 
+    assert generated is not None
+    assert len(generated) >= 16
+    assert second is None
     assert db.scalar(select(func.count(Posto.id))) == 1
     assert db.scalar(select(func.count(Usuario.id))) == 1
     sup = db.scalar(select(Usuario))
     assert sup is not None
+    assert sup.login == "admin"
     assert sup.deve_trocar_senha is True
+    assert verify_password(generated, sup.senha_hash) is True
 
 
 def test_login_logout_refresh_rotation_and_reuse_detection(client_factory, seed_data):

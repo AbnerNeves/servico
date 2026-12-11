@@ -31,10 +31,10 @@ class Settings(BaseSettings):
     max_login_attempts: int = 5
     lockout_minutes: int = 15
 
-    # Seed inicial (idempotente)
-    seed_supervisor_login: str = "supervisor"
-    seed_supervisor_nome: str = "Supervisor Inicial"
-    seed_supervisor_senha: str = "Admin1234"
+    # Seed inicial (idempotente) — senha vazia gera senha aleatória segura no primeiro boot
+    seed_supervisor_login: str = "admin"
+    seed_supervisor_nome: str = "Administrador"
+    seed_supervisor_senha: str = ""
     seed_posto_nome: str = "Automação - Geral"
 
     @property

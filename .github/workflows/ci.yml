@@ -43,8 +43,9 @@ jobs:
         env:
           DATABASE_URL: postgresql+psycopg://passagem_user:passagem_password@localhost:5432/passagem_test
           JWT_SECRET: ci-test-secret-key-with-more-than-32-characters
-          SEED_SUPERVISOR_LOGIN: supervisor
-          SEED_SUPERVISOR_SENHA: Admin1234
+          SEED_SUPERVISOR_LOGIN: admin
+          SEED_SUPERVISOR_NOME: Administrador
+          SEED_SUPERVISOR_SENHA: ""
           SEED_POSTO_NOME: Automação - Geral
         run: |
           alembic upgrade head

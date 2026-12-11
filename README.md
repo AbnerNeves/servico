@@ -41,7 +41,7 @@ Edite `.env` com valores seguros:
 - `JWT_SECRET`: gere com `openssl rand -hex 64`
 - `COOKIE_SECURE=true` (obrigatório atrás de HTTPS)
 - `ENABLE_DOCS=false` (desabilita Swagger/OpenAPI em produção)
-- `SEED_SUPERVISOR_LOGIN`, `SEED_SUPERVISOR_SENHA`, `SEED_POSTO_NOME`: credenciais iniciais do primeiro Supervisor (ele será obrigado a trocar a senha no primeiro acesso).
+- `SEED_SUPERVISOR_LOGIN`, `SEED_SUPERVISOR_SENHA`, `SEED_POSTO_NOME`: credenciais iniciais do usuário `admin` (perfil `SUPERVISOR`). Se `SEED_SUPERVISOR_SENHA` ficar vazia, o sistema gera automaticamente uma senha aleatória segura no primeiro boot e a exibe uma única vez em `docker compose logs api`. Em ambos os casos, a troca de senha é obrigatória no primeiro acesso (`deve_trocar_senha=true`).
 
 ### 3. Subir a aplicação
 
@@ -72,7 +72,7 @@ docker compose -f docker-compose.dev.yml up --build
 
 - Frontend: `http://localhost:3000`
 - API + Swagger: `http://localhost:8000/api/docs`
-- Login inicial padrão: `supervisor` / `Admin1234` (troca de senha obrigatória no primeiro acesso)
+- Login inicial: `admin` com a senha aleatória exibida no primeiro boot em `docker compose -f docker-compose.dev.yml logs api` (troca de senha obrigatória no primeiro acesso)
 
 ## Backup e Restore do PostgreSQL
 

@@ -31,9 +31,10 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Database / Backups
+# Database / Backups / Archives
 *.db
 *.sqlite3
 *.sql
 *.dump
+*.zip
 backups/
