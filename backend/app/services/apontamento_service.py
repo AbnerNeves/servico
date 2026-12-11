@@ -1,4 +1,5 @@
 from datetime import datetime, timedelta
+from urllib.parse import urlparse
 import uuid
 
 from sqlalchemy.orm import Session
@@ -55,6 +56,22 @@ def _validate_motivo(motivo: str | None) -> str:
     return limpo
 
 
+def _validate_link(link: str | None) -> str | None:
+    if link is None:
+        return None
+    limpo = link.strip()
+    if not limpo:
+        return None
+    parsed = urlparse(limpo)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise AppError(
+            status_code=422,
+            codigo="LINK_INVALIDO",
+            mensagem="O link deve ser uma URL válida iniciando com http:// ou https://.",
+        )
+    return limpo
+
+
 class ApontamentoService:
     def __init__(self, db: Session) -> None:
         self.db = db
@@ -90,6 +107,7 @@ class ApontamentoService:
             )
 
         ocorrido_utc = _validate_ocorrido_em(data.ocorrido_em)
+        link_validado = _validate_link(data.link)
         now = utc_now()
         descricao_limpa = data.descricao.strip()
         if not descricao_limpa:
@@ -113,6 +131,7 @@ class ApontamentoService:
                     autor_id=usuario.id,
                     categoria=data.categoria,
                     descricao=descricao_limpa,
+                    link=link_validado,
                     ocorrido_em=ocorrido_utc,
                     registrado_em=now,
                     status=StatusApontamento.ATIVO,
@@ -128,6 +147,7 @@ class ApontamentoService:
                         "caderno_id": str(caderno.id),
                         "categoria": apontamento.categoria.value,
                         "descricao": apontamento.descricao,
+                        "link": apontamento.link,
                         "ocorrido_em": ocorrido_utc.isoformat(),
                     },
                 )
@@ -157,6 +177,7 @@ class ApontamentoService:
                     autor_id=usuario.id,
                     categoria=data.categoria,
                     descricao=descricao_limpa,
+                    link=link_validado,
                     ocorrido_em=ocorrido_utc,
                     registrado_em=now,
                     status=StatusApontamento.ATIVO,
@@ -173,6 +194,7 @@ class ApontamentoService:
                             "caderno_id": str(caderno.id),
                             "categoria": apontamento.categoria.value,
                             "descricao": apontamento.descricao,
+                            "link": apontamento.link,
                             "ocorrido_em": ocorrido_utc.isoformat(),
                         },
                     )
@@ -211,6 +233,7 @@ class ApontamentoService:
         antes = {
             "categoria": apontamento.categoria.value,
             "descricao": apontamento.descricao,
+            "link": apontamento.link,
             "ocorrido_em": ensure_utc(apontamento.ocorrido_em).isoformat()
             if apontamento.ocorrido_em
             else None,
@@ -246,12 +269,17 @@ class ApontamentoService:
                     mensagem="A descrição não pode ficar vazia.",
                 )
             apontamento.descricao = desc
+        if data.limpar_link:
+            apontamento.link = None
+        elif data.link is not None:
+            apontamento.link = _validate_link(data.link)
         if data.ocorrido_em is not None:
             apontamento.ocorrido_em = _validate_ocorrido_em(data.ocorrido_em)
 
         depois = {
             "categoria": apontamento.categoria.value,
             "descricao": apontamento.descricao,
+            "link": apontamento.link,
             "ocorrido_em": ensure_utc(apontamento.ocorrido_em).isoformat()
             if apontamento.ocorrido_em
             else None,

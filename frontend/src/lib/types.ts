@@ -1,6 +1,6 @@
 export type PerfilUsuario = "EMPREGADO" | "SUPERVISOR";
 export type StatusCaderno = "ABERTO" | "FECHADO";
-export type CategoriaApontamento = "ATIVIDADE" | "OCORRENCIA" | "INFORMACAO" | "MANUTENCAO";
+export type CategoriaApontamento = "ATIVIDADE" | "OCORRENCIA" | "INFORMACAO";
 export type StatusApontamento = "ATIVO" | "CANCELADO";
 export type PrioridadePendencia = "BAIXA" | "MEDIA" | "ALTA" | "CRITICA";
 export type StatusPendencia = "PENDENTE" | "CONCLUIDO" | "CANCELADO";
@@ -70,6 +70,7 @@ export interface ApontamentoOut {
   autor: UsuarioResumo;
   categoria: CategoriaApontamento;
   descricao: string;
+  link: string | null;
   ocorrido_em: string;
   registrado_em: string;
   status: StatusApontamento;

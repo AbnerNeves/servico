@@ -111,6 +111,7 @@ def upgrade() -> None:
         sa.Column("autor_id", sa.Uuid(as_uuid=True), nullable=False),
         sa.Column("categoria", sa.String(length=20), nullable=False),
         sa.Column("descricao", sa.Text(), nullable=False),
+        sa.Column("link", sa.String(length=2048), nullable=True),
         sa.Column("ocorrido_em", sa.DateTime(timezone=True), nullable=False),
         sa.Column("registrado_em", sa.DateTime(timezone=True), nullable=False),
         sa.Column("status", sa.String(length=20), nullable=False, server_default="ATIVO"),

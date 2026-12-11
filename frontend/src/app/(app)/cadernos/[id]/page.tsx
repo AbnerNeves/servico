@@ -91,6 +91,7 @@ function CadernoDetalheContent() {
     categoria: CategoriaApontamento;
     ocorrido_em: string;
     descricao: string;
+    link?: string | null;
     motivo?: string;
   }) => {
     await apiFetch(`/cadernos/${caderno.id}/apontamentos`, {
@@ -105,6 +106,8 @@ function CadernoDetalheContent() {
     payload: {
       categoria: CategoriaApontamento;
       descricao: string;
+      link?: string | null;
+      limpar_link?: boolean;
       ocorrido_em: string;
       motivo?: string;
     }
@@ -233,7 +236,7 @@ function CadernoDetalheContent() {
                 subtitle={
                   isSupervisorClosedMode
                     ? "Inclusão corretiva em caderno fechado com motivo obrigatório para auditoria."
-                    : "Registre atividades, ocorrências, informações ou manutenções do turno."
+                    : "Registre atividades, ocorrências ou informações do turno."
                 }
               />
               <CardBody>
@@ -248,7 +251,7 @@ function CadernoDetalheContent() {
           <Card>
             <CardHeader
               title={`Apontamentos (${caderno.apontamentos.length})`}
-              subtitle="Ordenados cronologicamente por horário da ocorrência."
+              subtitle="Agrupados por dia e ordenados cronologicamente por horário da ocorrência."
             />
             <CardBody>
               <ApontamentoList

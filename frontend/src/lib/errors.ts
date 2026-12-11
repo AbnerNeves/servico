@@ -54,6 +54,7 @@ const FRIENDLY_ERROR_MAP: Record<string, string> = {
   APONTAMENTO_NAO_ENCONTRADO: "Apontamento não encontrado.",
   APONTAMENTO_JA_CANCELADO: "Este apontamento já está cancelado.",
   OCORRIDO_EM_FUTURO: "A data/hora da ocorrência não pode estar mais de 5 minutos no futuro.",
+  LINK_INVALIDO: "O link informado deve começar com http:// ou https:// e ser uma URL válida.",
   PENDENCIA_NAO_ENCONTRADA: "Pendência não encontrada.",
   PENDENCIA_JA_FINALIZADA: "Esta pendência já foi concluída ou cancelada.",
   TRANSFERENCIA_MESMO_POSTO: "Selecione um posto diferente para transferir a pendência.",

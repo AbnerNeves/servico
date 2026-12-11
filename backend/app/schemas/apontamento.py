@@ -10,6 +10,7 @@ from app.schemas.common import ORMBase, UsuarioResumo
 class ApontamentoCreate(BaseModel):
     categoria: CategoriaApontamento
     descricao: str = Field(min_length=1, max_length=5000)
+    link: str | None = Field(default=None, max_length=2048)
     ocorrido_em: datetime
     motivo: str | None = Field(default=None, max_length=1000)
 
@@ -17,6 +18,8 @@ class ApontamentoCreate(BaseModel):
 class ApontamentoUpdate(BaseModel):
     categoria: CategoriaApontamento | None = None
     descricao: str | None = Field(default=None, min_length=1, max_length=5000)
+    link: str | None = Field(default=None, max_length=2048)
+    limpar_link: bool = False
     ocorrido_em: datetime | None = None
     motivo: str | None = Field(default=None, max_length=1000)
 
@@ -39,6 +42,7 @@ class ApontamentoOut(ORMBase):
     autor: UsuarioResumo
     categoria: CategoriaApontamento
     descricao: str
+    link: str | None = None
     ocorrido_em: datetime
     registrado_em: datetime
     status: StatusApontamento

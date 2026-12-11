@@ -15,7 +15,6 @@ class CategoriaApontamento(str, enum.Enum):
     ATIVIDADE = "ATIVIDADE"
     OCORRENCIA = "OCORRENCIA"
     INFORMACAO = "INFORMACAO"
-    MANUTENCAO = "MANUTENCAO"
 
 
 class StatusApontamento(str, enum.Enum):

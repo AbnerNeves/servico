@@ -151,3 +151,55 @@ def test_rn05_rn06_rn07_rn08_rn11_rn12_full_lifecycle(client_factory, seed_data)
     r_idem = emp2.post(f"/api/cadernos/{cid}/receber")
     assert r_idem.status_code == 200
     assert r_idem.json()["recebido_em"] == first_recebido_em
+
+
+def test_apontamento_link_validation_and_manutencao_removed(client_factory, seed_data):
+    emp1 = client_factory("emp_clp_1", "Senha1234")
+    cid = emp1.post("/api/cadernos").json()["id"]
+    now_iso = datetime.now(timezone.utc).isoformat()
+
+    # Categoria MANUTENCAO removida -> 422
+    r_manut = emp1.post(
+        f"/api/cadernos/{cid}/apontamentos",
+        json={"categoria": "MANUTENCAO", "descricao": "Troca de placa", "ocorrido_em": now_iso},
+    )
+    assert r_manut.status_code == 422
+    assert r_manut.json()["codigo"] == "VALIDACAO_ERRO"
+
+    # Link inválido / esquema não permitido -> 422 LINK_INVALIDO
+    r_bad_link = emp1.post(
+        f"/api/cadernos/{cid}/apontamentos",
+        json={
+            "categoria": "INFORMACAO",
+            "descricao": "Manual do CLP",
+            "link": "javascript:alert(1)",
+            "ocorrido_em": now_iso,
+        },
+    )
+    assert r_bad_link.status_code == 422
+    assert r_bad_link.json()["codigo"] == "LINK_INVALIDO"
+
+    # Link válido (https) é salvo, editado e pode ser limpo
+    r_ok = emp1.post(
+        f"/api/cadernos/{cid}/apontamentos",
+        json={
+            "categoria": "ATIVIDADE",
+            "descricao": "Ordem de serviço aberta",
+            "link": "https://intranet.empresa.local/os/4821",
+            "ocorrido_em": now_iso,
+        },
+    )
+    assert r_ok.status_code == 201
+    ap_id = r_ok.json()["id"]
+    assert r_ok.json()["link"] == "https://intranet.empresa.local/os/4821"
+
+    r_upd = emp1.patch(
+        f"/api/apontamentos/{ap_id}",
+        json={"link": "https://intranet.empresa.local/os/9999"},
+    )
+    assert r_upd.status_code == 200
+    assert r_upd.json()["link"] == "https://intranet.empresa.local/os/9999"
+
+    r_clear = emp1.patch(f"/api/apontamentos/{ap_id}", json={"limpar_link": True})
+    assert r_clear.status_code == 200
+    assert r_clear.json()["link"] is None

@@ -10,7 +10,6 @@ import {
   Info,
   Lock,
   ShieldAlert,
-  Wrench,
 } from "lucide-react";
 
 type BadgeVariant =
@@ -26,7 +25,6 @@ type BadgeVariant =
   | "atividade"
   | "ocorrencia"
   | "informacao"
-  | "manutencao"
   | "ativo"
   | "inativo"
   | "supervisor"
@@ -89,11 +87,6 @@ const STYLES: Record<BadgeVariant, { cls: string; label: string; icon?: React.Re
     cls: "bg-info-soft text-info border-info/30",
     label: "Informação",
     icon: <Info className="h-3.5 w-3.5" aria-hidden="true" />,
-  },
-  manutencao: {
-    cls: "bg-slate-100 text-slate-800 border-slate-300",
-    label: "Manutenção",
-    icon: <Wrench className="h-3.5 w-3.5" aria-hidden="true" />,
   },
   ativo: {
     cls: "bg-primary-soft text-primary-dark border-primary/30",
